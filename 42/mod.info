@@ -1,0 +1,6 @@
+name=Doe Valley Departure
+id=DoeValleyDeparture
+description=Choose one of five stocked survivor shelters and start with a furnished Nomad Wheels step van.
+require=\RVInteriorRepair,\85chevyStepVanexpanded
+versionMin=42.22.0
+modversion=0.5.1
