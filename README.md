@@ -24,10 +24,10 @@ This repository contains only the challenge. Install both required mods separate
 | Doe Valley | Compact fallout shelter with a kitchenette | South of the entrance |
 | Riverside | Locker room, office kitchen and gym storage | Through the east doors upstairs |
 | Rosewood Bakery | Bakery kitchen, ham radio and a converted break room | East of the south storefront |
-| West Farmhouse | Textile workshop and separate storeroom | In the yard by the east door |
+| West Farmhouse | Textile workshop and separate storeroom | Parallel to the porch in the east yard |
 | South Woods | Private bedroom, gear room and clay workshop | East of the surface building |
 
-The van starts repaired, unlocked and half full of fuel. Use the rear doors to enter the living quarters. If parking is blocked, the challenge tries two nearby spots and keeps checking while the area is loaded. The key appears in your inventory when the van spawns.
+The van starts repaired, unlocked and half full of fuel. Its parking spot leaves the game’s marked vehicle bays free. Use the rear doors to enter the living quarters. If parking is blocked, the challenge tries two nearby spots and keeps checking while the area is loaded. The key appears in your inventory when the van spawns.
 
 ## Shelter supplies
 

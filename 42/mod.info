@@ -3,4 +3,4 @@ id=DoeValleyDeparture
 description=Choose one of five underground shelters stocked for three weeks, with a furnished Nomad Wheels ’85 Chevy Step Van parked outside.
 require=\NomadWheels,\85chevyStepVanexpanded
 versionMin=42.22.0
-modversion=0.6.2
+modversion=0.6.3

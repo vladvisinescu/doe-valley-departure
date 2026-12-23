@@ -58,9 +58,10 @@ local starts = {
         textKey = "WestFarmhouse",
         spawn = { posX = 1901, posY = 9955, posZ = -1 },
         parking = {
-            { x = 1912, y = 9956, facesEast = true },
-            { x = 1912, y = 9958, facesEast = true },
-            { x = 1911, y = 9953 },
+            -- Park parallel to the porch, clear of the driveway and its gate.
+            { x = 1911, y = 9950 },
+            { x = 1911, y = 9962 },
+            { x = 1910, y = 9947 },
         },
         doors = {
             { x = 1904, y = 9959, z = -1 },
@@ -73,9 +74,10 @@ local starts = {
         textKey = "SouthWoods",
         spawn = { posX = 7971, posY = 12336, posZ = -1 },
         parking = {
-            { x = 7976, y = 12335, facesEast = true },
-            { x = 7978, y = 12334, facesEast = true },
-            { x = 7976, y = 12333, facesEast = true },
+            -- The two marked bays east of the building can fill after setup.
+            { x = 7974, y = 12331, facesEast = true },
+            { x = 7975, y = 12335 },
+            { x = 7973, y = 12334 },
         },
         doors = {
             { x = 7971, y = 12335, z = -1 },
@@ -194,11 +196,22 @@ end
 local function isParkingSpotClear(spot)
     local halfWidth = spot.facesEast and 3 or 1
     local halfHeight = spot.facesEast and 1 or 3
+    -- Check loaded vehicle centers even if the tile index still looks empty.
+    -- Allow another half vehicle length beyond the van's 7 x 3 footprint.
+    local vehicles = getCell():getVehicles()
+    for i = 0, vehicles:size() - 1 do
+        local other = vehicles:get(i)
+        if math.abs(other:getZ()) < 1
+            and math.abs(other:getX() - (spot.x + 0.5)) < halfWidth + 3.5
+            and math.abs(other:getY() - (spot.y + 0.5)) < halfHeight + 3.5 then
+            return false
+        end
+    end
     for x = spot.x - halfWidth, spot.x + halfWidth do
         for y = spot.y - halfHeight, spot.y + halfHeight do
             local square = getSquare(x, y, 0)
             if not square or not square:isOutside() or not square:isFree(false)
-                or square:isVehicleIntersecting() then
+                or square:isVehicleIntersecting() or getVehicleZoneAt(x, y, 0) then
                 return false
             end
         end

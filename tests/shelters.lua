@@ -27,6 +27,12 @@ function getCore()
     return { isChallenge = function() return active end, getChallengeID = function() return challenge.id end }
 end
 function getSpecificPlayer() return player end
+local vehicles = {}
+function getCell()
+    return { getVehicles = function()
+        return { size = function() return #vehicles end, get = function(_, i) return vehicles[i+1] end }
+    end }
+end
 ModData = { getOrCreate = function() return state end }
 
 local function container()
@@ -154,6 +160,55 @@ local plans = upvalue(shelters.prepare, "plans")
 local stock = upvalue(shelters.prepare, "stockFurniture")
 local kits = upvalue(upvalue(stock, "fillKit"), "kitItems")
 assert(#starts == 5)
+-- Build 42.23 reserves these rectangles even before their cars have loaded.
+local stalls = {
+    { 1913, 9955, 6, 3 }, { 7978, 12334, 5, 3 }, { 7984, 12334, 5, 3 },
+    { 6108, 5208, 6, 21 }, { 8061, 11551, 5, 15 },
+    { 8037, 11572, 24, 3 }, { 8075, 11572, 15, 3 },
+}
+function getVehicleZoneAt(x, y, z)
+    assert(z == 0)
+    for _, rect in ipairs(stalls) do
+        if x >= rect[1] and x < rect[1] + rect[3] and y >= rect[2] and y < rect[2] + rect[4] then
+            return { getType = function() return "ParkingStall" end }
+        end
+    end
+end
+
+local placeVan = upvalue(prepareStart, "placeVan")
+local function vehicleAt(x, y)
+    return { getX = function() return x end, getY = function() return y end, getZ = function() return 0 end }
+end
+local farmhouse = starts[4]
+assert(farmhouse.id == "west-farmhouse")
+world, loaded, blocked, attempts, rejected = {}, true, false, 0, 0
+-- Vehicles may not yet be reported by the square-level intersection check.
+local volvo = vehicleAt(1915.9296875, 9956.5078125)
+vehicles = { volvo }
+local van = assert(placeVan(farmhouse), "West Farmhouse needs a free alternate spot")
+assert(math.abs(van.x - volvo:getX()) > 5 or math.abs(van.y - volvo:getY()) > 2.5,
+    "West Farmhouse van overlaps the parked Volvo at " .. van.x .. ", " .. van.y)
+
+-- A reserved bay must be skipped even when still empty. A car just outside
+-- another candidate's checked tiles can also extend into the van's footprint.
+parked, vehicles, attempts = nil, {}, 0
+local oldDrive = { x = 1912, y = 9956, facesEast = true }
+assert(not placeVan({ parking = { oldDrive } }) and attempts == 0, "Reserved driveway was used")
+local testSpot = { x = 100, y = 100, facesEast = true }
+vehicles = { vehicleAt(104.5, 100.5) }
+assert(not placeVan({ parking = { testSpot } }) and attempts == 0, "Missed a nearby car")
+vehicles = { vehicleAt(100.5, 104.5) }
+testSpot.facesEast = false
+assert(not placeVan({ parking = { testSpot } }) and attempts == 0, "Missed a car on the other axis")
+vehicles = {}
+for _, start in ipairs(starts) do
+    for _, spot in ipairs(start.parking) do
+        parked = nil
+        assert(placeVan({ parking = { spot } }), "Blocked parking candidate at " .. start.id)
+    end
+end
+print("PASS: reserved bays, overlapping cars and all 15 parking candidates")
+
 for index, start in ipairs(starts) do
     local plan = assert(plans[start.id])
     local inventory = container()
