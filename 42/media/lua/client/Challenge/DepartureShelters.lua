@@ -14,6 +14,11 @@ local plans = {
     ["doe-valley"] = {
         -- Keep the original bed, cooker, sink and center aisle.
         furniture = {
+            { x = 5575, y = 9370, sprite = "appliances_cooking_01_16", item = "Base.Mov_AntiqueStove", replaces = "furniture_shelving_01_25" },
+            { x = 5577, y = 9367, sprite = crate, kit = "rations", replaces = "trashcontainers_01_17" },
+            { x = 5575, y = 9371, sprite = crate, kit = "fuel", replaces = "furniture_shelving_01_24" },
+            { x = 5575, y = 9372, sprite = crate, kit = "water", replaces = "furniture_shelving_01_25" },
+            { x = 5575, y = 9373, sprite = crate, kit = "water", replaces = "furniture_shelving_01_24" },
             { x = 5576, y = 9364, sprite = shagRug },
             { x = 5577, y = 9364, sprite = redLamp, surface = "furniture_tables_high_01_33" },
             { x = 5575, y = 9374, sprite = crate, replaces = "furniture_shelving_01_25" },
@@ -29,6 +34,12 @@ local plans = {
     riverside = {
         -- Mattress in the locker room, kitchen in the office, gear in the gym.
         furniture = {
+            -- Leave the office doorway at x=6093 and the path to the stairs open.
+            { x = 6090, y = 5223, sprite = crate, kit = "water" },
+            { x = 6092, y = 5223, sprite = crate, kit = "water" },
+            { x = 6094, y = 5223, sprite = crate, kit = "rations" },
+            { x = 6090, y = 5225, sprite = crate, kit = "fuel" },
+            { x = 6095, y = 5225, sprite = "appliances_cooking_01_19", item = "Base.Mov_AntiqueStove", replaces = "furniture_tables_low_01_16" },
             { x = 6086, y = 5224, sprite = mattressHead },
             { x = 6086, y = 5225, sprite = mattressFoot },
             { x = 6085, y = 5225, sprite = shagRug },
@@ -50,6 +61,11 @@ local plans = {
     rosewood = {
         -- The bakery appliances stay in place. The former break room is the sleeping area.
         furniture = {
+            { x = 8055, y = 11555, sprite = crate, kit = "rations", replaces = "trashcontainers_01_25" },
+            { x = 8053, y = 11556, sprite = crate, kit = "water", replaces = "furniture_shelving_01_25" },
+            { x = 8053, y = 11557, sprite = crate, kit = "water", replaces = "furniture_shelving_01_24" },
+            { x = 8053, y = 11562, sprite = crate, kit = "fuel", replaces = "furniture_shelving_01_24" },
+            { x = 8053, y = 11561, sprite = "appliances_cooking_01_16", item = "Base.Mov_AntiqueStove", replaces = "furniture_shelving_01_25" },
             { x = 8056, y = 11552, sprite = mattressHead },
             { x = 8056, y = 11553, sprite = mattressFoot },
             { x = 8055, y = 11552, sprite = shagRug },
@@ -70,8 +86,30 @@ for id, plan in pairs(remotePlans) do
     plans[id] = plan
 end
 
+-- New reserve crates define their contents at the point of placement.
+for _, plan in pairs(plans) do
+    for _, row in ipairs(plan.furniture) do
+        if row.kit then
+            table.insert(plan.stock, { x = row.x, y = row.y, sprite = row.sprite, kind = "crate", kit = row.kit })
+        end
+    end
+end
+
 -- Finite starter supplies for working households and the trip outside.
 local kitItems = {
+    -- Keep the three-week reserve edible even when the stove is out.
+    rations = {
+        { "TinOpener", 2 }, { "Cereal", 10 }, { "CannedCornedBeef", 10 }, { "TunaTin", 12 },
+        { "CannedBolognese", 6 }, { "CannedPeaches", 6 }, { "CannedCorn", 6 }, { "TinnedSoup", 6 },
+        { "BeefJerky", 12 }, { "Chocolate", 8 }, { "DriedApricots", 12 }, { "GranolaBar", 10 },
+    },
+    -- Each full jug weighs 17. Split the four jugs between two crates.
+    water = {
+        { "WaterDispenserBottle", 2 }, { "WaterBottle", 2 }, { "Soap2", 1 }, { "BathTowel", 1 },
+    },
+    fuel = {
+        { "Plank", 14 }, { "DryFirestarterBlock", 24 }, { "Lighter", 1 }, { "Matches", 3 },
+    },
     smallPantry = {
         { "Macaroni", 1 }, { "CannedBolognese", 1 }, { "TinnedBeans", 2 }, { "TunaTin", 1 },
         { "Salt", 1 }, { "TinOpener", 1 },
@@ -88,10 +126,12 @@ local kitItems = {
     repair = {
         { "Hammer", 1 }, { "Saw", 1 }, { "Screwdriver", 1 }, { "Wrench", 1 }, { "Pliers", 1 },
         { "NailsBox", 2 }, { "Woodglue", 1 }, { "DuctTape", 2 }, { "Rope", 1 },
-        { "LugWrench", 1 }, { "TirePump", 1 },
+        { "Thread", 2 }, { "Needle", 1 }, { "RippedSheets", 4 },
     },
     emergency = {
-        { "Bag_ALICEpack_Army", 1 }, { "Extinguisher", 1 }, { "HandTorch", 1 }, { "Battery", 3 },
+        { "Bag_ALICEpack_Army", 1 }, { "Extinguisher", 1 }, { "Lantern_CraftedElectric", 1 }, { "Battery", 24 },
+        { "Bandage", 6 }, { "Disinfectant", 1 }, { "Tweezers", 1 }, { "Pills", 1 },
+        { "Book", 3 }, { "Magazine", 4 }, { "Sheet", 2 }, { "Socks_Long", 2 }, { "Tshirt_DefaultTEXTURE_TINT", 1 },
     },
     goBag = {
         { "WaterBottle", 1 }, { "CannedCornedBeef", 1 }, { "TunaTin", 1 }, { "TinOpener", 1 },
@@ -137,25 +177,49 @@ local function findObject(square, sprite)
     end
 end
 
-local function fillKit(container, kit)
+local function chargedItem(name)
+    local item = instanceItem("Base." .. name)
+    if item then
+        item:setCurrentUses(item:getMaxUses())
+    end
+    return item
+end
+
+function Shelters.giveLight(player)
+    local light = chargedItem("HandTorch")
+    if light then
+        player:getInventory():AddItem(light)
+    end
+end
+
+local powered = { HandTorch = true, Lantern_CraftedElectric = true, Battery = true, Lighter = true, Matches = true }
+
+local function fillKit(container, kit, square)
     local added = 0
     for _, row in ipairs(kitItems[kit]) do
         local name, count = row[1], row[2]
         for _ = 1, count do
-            local item = instanceItem("Base." .. name)
+            local item
+            if powered[name] then
+                item = chargedItem(name)
+            else
+                item = instanceItem("Base." .. name)
+            end
             if item then
-                if name == "WaterBottle" then
+                if name == "WaterBottle" or name == "WaterDispenserBottle" then
                     local fluid = item:getFluidContainer()
                     fluid:removeFluid()
                     fluid:addFluid(FluidType.Water, fluid:getCapacity())
                 elseif name == "Bag_ALICEpack_Army" then
-                    fillKit(item:getInventory(), "goBag")
+                    fillKit(item:getInventory(), "goBag", square)
                 end
                 if container:getContentsWeight() + item:getUnequippedWeight() <= container:getCapacity() - 0.01
                     and container:AddItem(item) then
                     added = added + 1
                 else
-                    print("[DoeValleyDeparture] Shelter " .. kit .. " has no room for " .. name)
+                    -- Existing furniture can already contain world loot.
+                    square:AddWorldInventoryItem(item, 0.5, 0.5, 0)
+                    print("[DoeValleyDeparture] Overflow from " .. kit .. " placed on floor: " .. name)
                 end
             else
                 print("[DoeValleyDeparture] Shelter item is unavailable: " .. name)
@@ -202,7 +266,7 @@ local function stockFurniture(square, row)
     if data.doeValleyDepartureKit or container:isHasBeenLooted() then
         return 0
     end
-    local added = fillKit(container, row.kit)
+    local added = fillKit(container, row.kit, square)
     container:setExplored(true)
     data.doeValleyDepartureKit = row.kit
     return added

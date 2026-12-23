@@ -68,6 +68,12 @@ return {
             { x = 1898, y = 9952, sprite = "furniture_tables_high_01_23" },
             { x = 1898, y = 9953, sprite = "furniture_seating_indoor_01_11" },
 
+            { x = 1897, y = 9951, sprite = "appliances_cooking_01_16", item = "Base.Mov_AntiqueStove" },
+            { x = 1906, y = 9951, sprite = crate, kit = "fuel" },
+            { x = 1906, y = 9953, sprite = crate, kit = "rations" },
+            { x = 1906, y = 9956, sprite = crate, kit = "water" },
+            { x = 1906, y = 9957, sprite = crate, kit = "water" },
+
             -- Textile and general repair workshop, east of the partition.
             { x = 1903, y = 9949, sprite = darkTable },
             { x = 1905, y = 9949, sprite = "crafted_04_37" },
@@ -147,6 +153,13 @@ return {
             { x = 7975, y = 12337, sprite = "appliances_refrigeration_01_11" },
             { x = 7975, y = 12338, sprite = crate },
             { x = 7975, y = 12340, sprite = darkTable },
+
+            -- Keep the path from the stairs to the bathroom and kitchen clear.
+            { x = 7970, y = 12337, sprite = crate, kit = "water" },
+            { x = 7970, y = 12338, sprite = crate, kit = "water" },
+            { x = 7973, y = 12335, sprite = crate, kit = "rations" },
+            { x = 7974, y = 12335, sprite = "appliances_cooking_01_17", item = "Base.Mov_AntiqueStove" },
+            { x = 7975, y = 12339, sprite = crate, kit = "fuel" },
 
             -- The west room has a single bed, dresser and reading lamp.
             { x = 7970, y = 12343, sprite = "furniture_bedding_01_63" },

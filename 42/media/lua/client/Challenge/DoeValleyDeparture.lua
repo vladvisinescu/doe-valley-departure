@@ -1,11 +1,13 @@
 require "OptionScreens/ChallengeList"
 local Shelters = require "Challenge/DepartureShelters"
 
+local baseMap = "Muldraugh, KY"
+local interiorMap = "vehicle_interior_basements"
+
 local challenge = {
     id = "DoeValleyDeparture",
     gameMode = "Doe Valley Departure",
     image = "media/ui/playstyleIcons/Challenges.png",
-    world = "vehicle_interior_basements;Muldraugh, KY",
     hourOfDay = 7,
 }
 
@@ -113,7 +115,7 @@ local function showShelterPicker(picker, joypad)
     picker.selectedMapIndex = nil
     picker.previousScreen = "NewGameScreen"
     -- The stock image preview can render before the world tracks explored cells.
-    local map = getMapInfo("Muldraugh, KY")
+    local map = getMapInfo(baseMap)
     if map and fileExists(map.dir .. "/pyramid.zip") then
         picker.mapPanel.mapAPI:getStyleAPI():clear()
         picker.mapPanel:setImagePyramid(map.dir .. "/pyramid.zip")
@@ -167,6 +169,28 @@ local function getStart(state, player)
     end
 end
 
+-- Wait for both levels before changing anything. A loaded basement does not
+-- guarantee that the upstairs exit has streamed in yet.
+local function exitsLoaded(start)
+    for _, position in ipairs(start.doors) do
+        if not getSquare(position.x, position.y, position.z) then
+            return false
+        end
+    end
+    return true
+end
+
+local function unlockShelterExit(start)
+    for _, position in ipairs(start.doors) do
+        local square = getSquare(position.x, position.y, position.z)
+        local door = square and square:getIsoDoor()
+        if door then
+            door:setLocked(false)
+            door:setLockedByKey(false)
+        end
+    end
+end
+
 local function isParkingSpotClear(spot)
     local halfWidth = spot.facesEast and 3 or 1
     local halfHeight = spot.facesEast and 1 or 3
@@ -192,23 +216,8 @@ local function placeVan(start)
             )
             -- A rejected placement returns a vehicle without a save database ID.
             if van and van:getSqlId() ~= -1 then
-                van:repair()
-                local tank = van:getPartById("GasTank")
-                tank:setContainerContentAmount(tank:getContainerCapacity() / 2)
-                van:setLocked(false)
                 return van, spot
             end
-        end
-    end
-end
-
-local function unlockShelterExit(start)
-    for _, position in ipairs(start.doors) do
-        local square = getSquare(position.x, position.y, position.z)
-        local door = square and square:getIsoDoor()
-        if door then
-            door:setLocked(false)
-            door:setLockedByKey(false)
         end
     end
 end
@@ -224,7 +233,7 @@ local function prepareStart()
     end
 
     local state = ModData.getOrCreate(challenge.id)
-    if state.vanPlaced and not state.shelterPending then
+    if not state.shelterPending and not state.vanPending then
         return true
     end
 
@@ -237,21 +246,34 @@ local function prepareStart()
     if not start then
         return true
     end
-    if state.shelterPending and Shelters.prepare(player, start.id) then
+    if state.shelterPending then
+        if not exitsLoaded(start) or not Shelters.prepare(player, start.id) then
+            return false
+        end
+        unlockShelterExit(start)
         state.shelterPending = nil
+        Shelters.giveLight(player)
     end
 
-    if not state.vanPlaced then
+    -- A parking retry must never refill the shelter or issue another flashlight.
+    if state.vanPending then
         local van, spot = placeVan(start)
         if not van then
             return false
         end
-        player:getInventory():AddItem(van:createVehicleKey())
-        unlockShelterExit(start)
+        -- Record the accepted vehicle before outfitting it to prevent duplicate spawns.
         state.vanPlaced = true
+        state.vanPending = nil
+        van:repair()
+        local tank = van:getPartById("GasTank")
+        if tank then
+            tank:setContainerContentAmount(tank:getContainerCapacity() / 2)
+        end
+        van:setLocked(false)
+        player:getInventory():AddItem(van:createVehicleKey())
         print("[DoeValleyDeparture] Starter van placed in " .. start.id .. " at " .. spot.x .. ", " .. spot.y)
     end
-    return not state.shelterPending
+    return true
 end
 
 local function retryStart()
@@ -262,7 +284,7 @@ end
 
 local function onGameStart()
     if isThisChallenge() and not prepareStart() then
-        print("[DoeValleyDeparture] Waiting for the shelter or a clear starter van parking spot")
+        print("[DoeValleyDeparture] Waiting for shelter tiles or a clear parking spot")
         Events.EveryOneMinute.Add(retryStart)
     end
 end
@@ -270,8 +292,10 @@ end
 local function onNewGame(player)
     if player and isThisChallenge() then
         local state = ModData.getOrCreate(challenge.id)
+        -- A replacement character must not reset a previously stocked shelter.
         if not state.startId and not state.vanPlaced then
             state.shelterPending = true
+            state.vanPending = true
         end
     end
 end
@@ -285,6 +309,12 @@ function challenge.RemovePlayer() end
 function challenge.Render() end
 
 Events.OnChallengeQuery.Add(function()
+    -- doChallenge uses this list directly, bypassing normal sandbox map selection.
+    -- Resolve the Nomad Wheels map from active game files each time the menu is built.
+    challenge.world = baseMap
+    if getMapInfo(interiorMap) then
+        challenge.world = interiorMap .. ";" .. baseMap
+    end
     addChallenge(challenge)
     if not vanillaClickPlay then
         vanillaClickPlay = NewGameScreen.clickPlay

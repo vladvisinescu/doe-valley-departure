@@ -1,0 +1,237 @@
+-- Run from the repository root with Lua 5.1+ and no game process.
+package.path = "42/media/lua/client/?.lua;" .. package.path
+package.loaded["OptionScreens/ChallengeList"] = true
+package.loaded["Moveables/ISMoveableSpriteProps"] = true
+
+local function upvalue(fn, key)
+    for i = 1, 100 do
+        local name, value = debug.getupvalue(fn, i)
+        if name == key then return value end
+    end
+    error("No upvalue " .. key)
+end
+
+local function event()
+    local e = {}
+    e.Add = function(fn) e.fire = fn end
+    e.Remove = function(fn) assert(e.fire == fn) e.fire = nil end
+    return e
+end
+
+Events = { OnNewGame = event(), OnGameStart = event(), EveryOneMinute = event(), OnChallengeQuery = event() }
+NewGameScreen = { clickPlay = function() end }
+local challenge, state, active, player, loaded, world, created
+local blocked, attempts, rejected, parked
+function addChallenge(c) challenge = c end
+function getCore()
+    return { isChallenge = function() return active end, getChallengeID = function() return challenge.id end }
+end
+function getSpecificPlayer() return player end
+ModData = { getOrCreate = function() return state end }
+
+local function container()
+    local box = { items = {} }
+    function box:isHasBeenLooted() return false end
+    function box:getContentsWeight() return 0 end
+    function box:getCapacity() return 60 end
+    function box:AddItem(item)
+        table.insert(self.items, item)
+        return item
+    end
+    function box:setExplored(value) self.explored = value end
+    return box
+end
+
+FluidType = { Water = "water" }
+function instanceItem(id)
+    assert(id:sub(1,5) == "Base.")
+    local item = { name = id:sub(6), uses = 0, water = 0 }
+    table.insert(created, item)
+    function item:getInventory() return self.bag end
+    if item.name == "Bag_ALICEpack_Army" then item.bag = container() end
+    function item:getMaxUses() return 100 end
+    function item:setCurrentUses(n) self.uses = n end
+    function item:getUnequippedWeight() return 1 end
+    function item:getFluidContainer() return self end
+    function item:removeFluid() self.water = 0 end
+    function item:getCapacity() return self.name == "WaterDispenserBottle" and 15 or 1 end
+    function item:addFluid(kind, n) assert(kind == FluidType.Water) self.water = n end
+    return item
+end
+
+local function addObject(sq, sprite)
+    local obj = { sprite = sprite, data = {}, box = container() }
+    function obj:getSpriteName() return self.sprite end
+    function obj:getContainerByType() return self.box end
+    function obj:getModData() return self.data end
+    function obj:getObjectIndex() return 0 end
+    table.insert(sq.objects, obj)
+    return obj
+end
+function getSquare(x, y, z)
+    if not loaded and z == 0 then return nil end
+    local key = x .. "/" .. y .. "/" .. z
+    if world[key] then return world[key] end
+    local sq = { objects = {}, locked = true, keyed = true }
+    function sq:getRoom() return true end
+    function sq:getFloor() return true end
+    function sq:isFree() return true end
+    function sq:isOutside() return z == 0 end
+    function sq:isVehicleIntersecting() return blocked end
+    function sq:getIsoDoor() return self end
+    function sq:setLocked(v) self.locked = v end
+    function sq:setLockedByKey(v) self.keyed = v end
+    function sq:getObjects()
+        return { size = function() return #self.objects end, get = function(_, i) return self.objects[i+1] end }
+    end
+    function sq:RemoveTileObject(obj)
+        for i, o in ipairs(self.objects) do
+            if o == obj then table.remove(self.objects, i) return end
+        end
+        error("Missing fixture")
+    end
+    world[key] = sq
+    return sq
+end
+function getSprite(name) return name end
+ISMoveableSpriteProps = { new = function()
+    return { placeMoveableInternal = function(_, _, sq, _, sprite) return addObject(sq, sprite) end }
+end }
+
+require "Challenge/DoeValleyDeparture"
+-- Exercise the challenge's Play button, including the map passed to doChallenge.
+local interiorAvailable, selectedMap, createdMap
+function getMapInfo(name)
+    if name == "vehicle_interior_basements" and interiorAvailable then
+        return { dir = "media/maps/vehicle_interior_basements" }
+    end
+end
+local function noop() end
+function getText(key) return key end
+function ZombRand() return 1 end
+local spawner = {}
+function spawner:addVehicle(x, y, z, direction, _, script)
+    assert(script == "Base.85chevyStepVanTheCompleteRepair" and z == 0 and not parked)
+    attempts = attempts + 1
+    if attempts <= rejected then return { getSqlId = function() return -1 end } end
+    parked = { x = x, y = y, direction = direction, key = {} }
+    function parked:getSqlId() return 42 end
+    function parked:repair() self.repaired = true end
+    function parked:getPartById(name) assert(name == "GasTank") return self end
+    function parked:getContainerCapacity() return 80 end
+    function parked:setContainerContentAmount(amount) self.fuel = amount end
+    function parked:setLocked(value) self.locked = value end
+    function parked:createVehicleKey() return self.key end
+    return parked
+end
+function getWorld()
+    return { setGameMode = noop, setWorld = noop, getRandomizedWorldBase = function() return spawner end }
+end
+function doChallenge(c) selectedMap = c.world end
+function createWorld() createdMap = selectedMap end
+ChallengeData = {}
+MainScreen = { instance = { setDefaultSandboxVars = noop } }
+MapSpawnSelect = { instance = {
+    saveGenParams = noop, fillList = noop, recalculateMapSize = noop, setVisible = noop,
+    listbox = { clear = noop, addItem = noop },
+} }
+local function startChallenge(available, expected)
+    interiorAvailable, selectedMap, createdMap = available, nil, nil
+    Events.OnChallengeQuery.fire()
+    NewGameScreen.clickPlay({ selectedItem = { data = { challenge = challenge } }, setVisible = noop })
+    assert(createdMap == expected, "Expected " .. expected .. ", got " .. tostring(createdMap))
+end
+startChallenge(false, "Muldraugh, KY")
+startChallenge(true, "vehicle_interior_basements;Muldraugh, KY")
+startChallenge(true, "vehicle_interior_basements;Muldraugh, KY")
+startChallenge(false, "Muldraugh, KY")
+startChallenge(true, "vehicle_interior_basements;Muldraugh, KY")
+print("PASS: Nomad Wheels map at world creation and repeated queries")
+local prepareStart = upvalue(Events.OnGameStart.fire, "prepareStart")
+local starts = upvalue(upvalue(prepareStart, "getStart"), "starts")
+local shelters = require "Challenge/DepartureShelters"
+local plans = upvalue(shelters.prepare, "plans")
+local stock = upvalue(shelters.prepare, "stockFurniture")
+local kits = upvalue(upvalue(stock, "fillKit"), "kitItems")
+assert(#starts == 5)
+for index, start in ipairs(starts) do
+    local plan = assert(plans[start.id])
+    local inventory = container()
+    player = { getX = function() return start.spawn.posX end, getY = function() return start.spawn.posY end,
+        getInventory = function() return inventory end }
+    state, world, created, loaded, active = {}, {}, {}, false, false
+    blocked, attempts, rejected, parked = true, 0, (index - 1) % 3, nil
+    local placed = {}
+    for _, row in ipairs(plan.furniture) do
+        local sq = getSquare(row.x, row.y, -1)
+        if row.replaces then addObject(sq, row.replaces) end
+        if row.surface and not placed[sq] then addObject(sq, row.surface) end
+        placed[sq] = row.sprite
+    end
+    for _, row in ipairs(plan.stock) do
+        local sq = getSquare(row.x, row.y, -1)
+        if not placed[sq] then addObject(sq, row.sprite) end
+    end
+    Events.OnNewGame.fire(player)
+    Events.OnGameStart.fire()
+    assert(not state.shelterPending and #created == 0)
+    active = true
+    Events.OnNewGame.fire(player)
+    Events.OnGameStart.fire()
+    assert(Events.EveryOneMinute.fire and #created == 0)
+    loaded = true
+    Events.EveryOneMinute.fire()
+    assert(Events.EveryOneMinute.fire and not state.shelterPending and state.startId == start.id)
+    assert(state.vanPending and attempts == 0)
+    for _, door in ipairs(start.doors) do
+        local sq = getSquare(door.x, door.y, door.z)
+        assert(not sq.locked and not sq.keyed)
+    end
+    assert(#inventory.items == 1 and inventory.items[1].name == "HandTorch" and inventory.items[1].uses == 100)
+    local counts, litres = {}, 0
+    for _, item in ipairs(created) do
+        counts[item.name] = (counts[item.name] or 0) + 1
+        litres = litres + item.water
+        if item.name == "Lantern_CraftedElectric" or item.name == "Battery" then assert(item.uses == 100) end
+    end
+    assert(counts.Mov_AntiqueStove == 1 and counts.WaterDispenserBottle == 4 and litres >= 67)
+    assert(counts.DryFirestarterBlock >= 21 and counts.Plank >= 14 and counts.Matches >= 3)
+    assert(counts.Lantern_CraftedElectric == 1 and counts.Battery >= 21 and counts.TinOpener >= 2)
+    for _, row in ipairs(plan.stock) do
+        local sq = getSquare(row.x, row.y, -1)
+        local found = false
+        for _, obj in ipairs(sq.objects) do
+            if obj.data.doeValleyDepartureKit == row.kit then
+                local wanted = 0
+                for _, pair in ipairs(kits[row.kit]) do wanted = wanted + pair[2] end
+                assert(obj.box.explored and #obj.box.items == wanted, row.kit)
+                obj.box.items = {}
+                found = true
+            end
+        end
+        assert(found, row.kit)
+    end
+    local total = #created
+    blocked = false
+    Events.EveryOneMinute.fire()
+    local spot = start.parking[rejected + 1]
+    assert(parked.x == spot.x + 0.5 and parked.y == spot.y + 0.5)
+    assert(parked.direction == (spot.facesEast and 0 or math.pi / 2))
+    assert(parked.repaired and parked.fuel == 40 and parked.locked == false)
+    assert(not Events.EveryOneMinute.fire and state.vanPlaced and not state.vanPending)
+    assert(#inventory.items == 2 and inventory.items[2] == parked.key)
+    Events.OnGameStart.fire()
+    Events.OnNewGame.fire(player)
+    Events.OnGameStart.fire()
+    assert(#created == total and #inventory.items == 2 and attempts == rejected + 1)
+    -- A save created during the on-foot release has no pending vehicle.
+    state = { startId = start.id }
+    Events.OnGameStart.fire()
+    assert(not Events.EveryOneMinute.fire and not state.vanPlaced and #inventory.items == 2)
+    if arg[1] == "--layout" then
+        for _, row in ipairs(plan.furniture) do
+            print("TILE", start.id, row.x, row.y, row.sprite, row.replaces or "-", row.kit or "-")
+        end
+    end
+end
+print("PASS: five shelters, blocked parking, fallback spots, van keys, reload and respawn")
