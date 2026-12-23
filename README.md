@@ -1,15 +1,42 @@
 # Doe Valley Departure
 
-A private single-player challenge for Project Zomboid Build 42. Choose one of five furnished underground shelters and start with a charged flashlight and a furnished **’85 Chevy Complete Repair Step Van** parked outside. Normal vehicles still spawn in the world.
+A single-player challenge for Project Zomboid Build 42. Choose one of five underground shelters, stock your pack and decide when to leave. A furnished **’85 Chevy Complete Repair Step Van** waits outside.
 
-For manual installation, place the mod’s `42/` folder inside `Zomboid/mods/DoeValleyDeparture` and enable **Nomad Wheels** and **’85 Chevrolet Step-Van Expanded** with their dependencies before **Doe Valley Departure**.
+## Requirements
 
-Start a fresh world from **Solo → Challenges → Doe Valley Departure**. Choose Doe Valley, Riverside, Rosewood Bakery, West Farmhouse or South Woods before character creation.
+- Project Zomboid **42.22.0 or later** in the Build 42 series
+- **Nomad Wheels** (`NomadWheels`) for the walkable van interior
+- **’85 Chevrolet Step-Van Expanded** (`85chevyStepVanexpanded`) and its dependencies
 
-Each shelter has four 15 L water jugs, filled bottles, food you can eat without cooking, an antique wood stove with fuel and fire starters, a lantern, batteries and a packed emergency bag. Supplies are finite and intended for about **21 days for one survivor**. Activity, traits and settings affect how long they last. The challenge keeps the normal utility shutoff rules.
+This repository contains only the challenge. Install both required mods separately before starting a new world.
 
-In version 0.6.2 the van starts repaired, unlocked and half full of fuel. Its key goes into your inventory. Use the rear doors to enter the Nomad Wheels living quarters. If parking is blocked, the challenge checks two alternate spots and retries while the area is loaded. You can use the shelter and leave immediately.
+## Installation
 
-Start a **new challenge** for the van and interior map. Existing saves retain their original map list and vehicle placement.
+1. Copy the [42 folder](42/) into `Zomboid/mods/DoeValleyDeparture/`. The mod file should be at `Zomboid/mods/DoeValleyDeparture/42/mod.info`.
+2. Enable the required mods, then enable **Doe Valley Departure**.
+3. Start a new game from **Solo → Challenges → Doe Valley Departure**.
+4. Choose a shelter before creating your character.
 
-The challenge prepares the selected shelter once per new world. Loading an existing save does not refill containers or remove vehicles. Keep any mods required by your older saves enabled for those worlds.
+## Find your van
+
+| Shelter | Inside | Where to look outside |
+| --- | --- | --- |
+| Doe Valley | Compact fallout shelter with a kitchenette | South of the entrance |
+| Riverside | Locker room, office kitchen and gym storage | Through the east doors upstairs |
+| Rosewood Bakery | Bakery kitchen, ham radio and a converted break room | East of the south storefront |
+| West Farmhouse | Textile workshop and separate storeroom | In the yard by the east door |
+| South Woods | Private bedroom, gear room and clay workshop | East of the surface building |
+
+The van starts repaired, unlocked and half full of fuel. Use the rear doors to enter the living quarters. If parking is blocked, the challenge tries two nearby spots and keeps checking while the area is loaded. The key appears in your inventory when the van spawns.
+
+## Shelter supplies
+
+You start with a charged flashlight. Each shelter has four 15 L water jugs, filled bottles, ready-to-eat food, a wood stove with fuel and fire starters, a lantern, batteries and a packed emergency bag.
+
+The supplies are designed to last one survivor **about three weeks**. Traits, activity and sandbox settings affect how long they last. Water and electricity follow the usual shutoff rules.
+
+Shelter setup runs once per world. Reloading or creating another character in the same world won't replenish supplies or give you a second van. Existing worlds keep their original maps and vehicles.
+
+## Offline tests
+
+Run `lua tests/shelters.lua` from the repository root with Lua 5.1 or later. The tests simulate all five starts, blocked parking, key delivery, reloads and respawns. Check vehicle entry and exit in the game.

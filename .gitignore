@@ -1,0 +1,26 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+.local/
+.idea/
+.vscode/
+
+# Desktop and editor files
+.DS_Store
+._*
+Thumbs.db
+*.swp
+*~
+
+# Project Zomboid user data and test output
+/Saves/
+/Logs/
+/Server/
+/UserData/
+/Zomboid/
+/console.txt
+/latestSave.ini
+/options.ini
+*.log
+*.luac
