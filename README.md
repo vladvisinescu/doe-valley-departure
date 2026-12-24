@@ -37,6 +37,14 @@ The supplies are designed to last one survivor **about three weeks**. Traits, ac
 
 Shelter setup runs once per world. Reloading or creating another character in the same world won't replenish supplies or give you a second van. Existing worlds keep their original maps and vehicles.
 
+## Optional vehicle loadouts
+
+During a Doe Valley Departure challenge, Guns of Marz and its SWMG dependency add loaded presets and ammunition to the Complete Repair van and Ford Transcontinental trailer. The van and right trailer locker carry the CAR-15, M24 and M1903. The left trailer locker carries the AK-74, Glock 17 and Benelli M4. Missing kits are skipped. These packs are optional.
+
+Only the original, empty lockers receive items on first loot. Picking up a locker or reloading a world does not replenish it. Ordinary Sandbox worlds retain empty storage even when the challenge mod is enabled. Use Nomad Wheels 1.0.1 or later for this separation.
+
 ## Offline tests
 
 Run `lua tests/shelters.lua` from the repository root with Lua 5.1 or later. The tests simulate all five starts, blocked parking, key delivery, reloads and respawns. Check vehicle entry and exit in the game.
+
+Run `lua tests/loadouts.lua` and `lua tests/lockers.lua` for preset resolution, challenge isolation and first-fill checks. Optionally pass a file of installed full item names to the loadout test.
