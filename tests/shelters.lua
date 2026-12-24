@@ -160,6 +160,50 @@ local plans = upvalue(shelters.prepare, "plans")
 local stock = upvalue(shelters.prepare, "stockFurniture")
 local kits = upvalue(upvalue(stock, "fillKit"), "kitItems")
 assert(#starts == 5)
+
+-- Build 42 removes the entire large metal shelf when either half is removed.
+-- The two crates share that footprint in both versions of the Doe Valley start.
+local function testDoeCrates(scenario)
+    world, created = {}, {}
+    local repair = getSquare(5575, 9374, -1)
+    local emergency = getSquare(5575, 9375, -1)
+    for _, row in ipairs(plans["doe-valley"].furniture) do
+        local sq = getSquare(row.x, row.y, -1)
+        if sq ~= repair and sq ~= emergency and (row.replaces or row.surface) then
+            addObject(sq, row.replaces or row.surface)
+        end
+    end
+    for y = 9368, 9369 do addObject(getSquare(5577, y, -1), "furniture_shelving_01_30") end
+    local north = addObject(repair, "furniture_shelving_01_25")
+    local south
+    if scenario ~= "absent" then south = addObject(emergency, "furniture_shelving_01_24") end
+    local remove = repair.RemoveTileObject
+    function repair:RemoveTileObject(obj)
+        remove(self, obj)
+        if obj == north and south then emergency:RemoveTileObject(south) end
+    end
+    function emergency:isFree() return scenario ~= "blocked" end
+    assert(shelters.prepare({}, "doe-valley"))
+    assert(#repair.objects == 1 and repair.objects[1].data.doeValleyDepartureKit == "repair")
+    if scenario == "paired" then
+        local box = emergency.objects[1]
+        assert(#emergency.objects == 1 and box.sprite == "carpentry_01_16", "Missing Doe Valley emergency crate")
+        assert(box.data.doeValleyDepartureKit == "emergency" and box.box.explored)
+        local contents = {}
+        for _, item in ipairs(box.box.items) do contents[item.name] = item end
+        assert(contents.Extinguisher and #contents.Bag_ALICEpack_Army.bag.items > 0)
+        box.box.items = {}
+        assert(shelters.prepare({}, "doe-valley"))
+        assert(#emergency.objects == 1 and #box.box.items == 0, "Emergency crate refilled")
+    else
+        assert(#emergency.objects == 0, "Unexpected placement on " .. scenario .. " tile")
+    end
+end
+testDoeCrates("paired")
+testDoeCrates("blocked")
+testDoeCrates("absent")
+print("PASS: linked shelf removal, emergency kit, blocked and absent replacements, no refill")
+
 -- Build 42.23 reserves these rectangles even before their cars have loaded.
 local stalls = {
     { 1913, 9955, 6, 3 }, { 7978, 12334, 5, 3 }, { 7984, 12334, 5, 3 },

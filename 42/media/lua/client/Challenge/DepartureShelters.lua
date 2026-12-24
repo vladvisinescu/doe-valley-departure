@@ -229,14 +229,14 @@ local function fillKit(container, kit, square)
     return added
 end
 
-local function placeFurniture(player, square, row, placementItem)
+local function placeFurniture(player, square, row, placementItem, matchedBefore)
     if findObject(square, row.sprite) then
         return true
     end
     local sprite = getSprite(row.sprite)
     local replaced = row.replaces and findObject(square, row.replaces)
     if not sprite or (row.surface and not findObject(square, row.surface))
-        or (row.replaces and not replaced) then
+        or (row.replaces and not replaced and not matchedBefore) then
         return false
     end
     if not row.surface and not replaced and not square:isFree(false) then
@@ -300,10 +300,20 @@ function Shelters.prepare(player, startId)
         end
     end
 
+    -- Removing one half of a multi-tile shelf can clear its other half.
+    -- Verify the original sprites before the first replacement. A vacated
+    -- square must still pass the normal free-space check at placement time.
+    local matched = {}
+    for _, row in ipairs(plan.furniture) do
+        if row.replaces then
+            matched[row] = findObject(squares[row], row.replaces) ~= nil
+        end
+    end
+
     local placementItem = instanceItem("Base.Plank")
     local furnished, stocked = 0, 0
     for _, row in ipairs(plan.furniture) do
-        if placeFurniture(player, squares[row], row, placementItem) then
+        if placeFurniture(player, squares[row], row, placementItem, matched[row]) then
             furnished = furnished + 1
         else
             print("[DoeValleyDeparture] Could not place " .. row.sprite .. " at " .. row.x .. ", " .. row.y)
